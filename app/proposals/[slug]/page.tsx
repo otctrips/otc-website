@@ -560,9 +560,12 @@ export default function ProposalPage() {
           .select("*")
           .eq("proposal_id", proposalData.id)
           .order("created_at", { ascending: true });
+        // kansaspike: drop " - May 1st" from Whiskey River Saloon labels
+        const cleanLabel = (t: string) =>
+          slug === "kansaspike" && typeof t === "string" ? t.replace(/\s*-\s*May 1st/gi, "") : t;
         const builtPackages = (pkgRows ?? []).map((p) => ({
           id: p.id,
-          name: p.name,
+          name: cleanLabel(p.name),
           inclusions: p.inclusions,
           pricePerPerson: p.price_per_person,
           isIncluded: p.is_included ?? false,
@@ -586,7 +589,10 @@ export default function ProposalPage() {
           sections: Array.isArray(p.sections) ? p.sections : [],
           menu: p.design === "menu" && p.menu ? (p.menu as VenueMenu) : null,
           priceDisplay: (p.price_display === "total" ? "total" : "per_person") as VenuePackage["priceDisplay"],
-          clientSchedule: Array.isArray(p.client_schedule) ? p.client_schedule : [],        }));
+          clientSchedule: Array.isArray(p.client_schedule)
+            ? (p.client_schedule as SchedulePayment[]).map((s) => ({ ...s, label: cleanLabel(s.label) }))
+            : [],
+        }));
         setVenuePackages(builtPackages);
         const initialQty: Record<number, number[]> = {};
         builtPackages.forEach((p, i) => {
